@@ -20,6 +20,8 @@ import HistoryPage from './pages/HistoryPage';
 import NotificationsPage from './pages/NotificationsPage';
 import ReviewsPage from './pages/ReviewsPage';
 import BusinessDashboardPage from './pages/BusinessDashboardPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import ManageBusinessPage from './pages/ManageBusinessPage';
 
 // Protected Route Component
@@ -35,8 +37,21 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 const PublicRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const token = localStorage.getItem('auth_token');
   if (token) {
+    const user = JSON.parse(localStorage.getItem('user_data') || '{}');
+    if (user?.user_type === 'business_owner') return <Navigate to="/business-dashboard" replace />;
+    if (user?.user_type === 'admin') return <Navigate to="/admin-dashboard" replace />;
     return <Navigate to="/dashboard" replace />;
   }
+  return <>{children}</>;
+};
+
+// Role Route Component
+const RoleRoute: React.FC<{ children: React.ReactNode; allow: Array<'customer'|'business_owner'|'admin'> }>
+  = ({ children, allow }) => {
+  const token = localStorage.getItem('auth_token');
+  const user = JSON.parse(localStorage.getItem('user_data') || '{}');
+  if (!token) return <Navigate to="/login" replace />;
+  if (!allow.includes(user?.user_type)) return <Navigate to="/" replace />;
   return <>{children}</>;
 };
 
@@ -69,6 +84,10 @@ export default function App() {
                     <RegisterPage />
                   </PublicRoute>
                 } 
+              />
+              <Route 
+                path="/verify-email/:token" 
+                element={<PublicRoute><VerifyEmailPage /></PublicRoute>} 
               />
 
               {/* Protected Routes */}
@@ -128,12 +147,31 @@ export default function App() {
                   </ProtectedRoute>
                 } 
               />
+              {/* Customer dashboard */}
               <Route 
                 path="/dashboard" 
                 element={
-                  <ProtectedRoute>
+                  <RoleRoute allow={['customer','admin','business_owner']}>
+                    <Layout><HomePage /></Layout>
+                  </RoleRoute>
+                } 
+              />
+              {/* Business owner dashboard */}
+              <Route 
+                path="/business-dashboard" 
+                element={
+                  <RoleRoute allow={['business_owner','admin']}>
                     <Layout><BusinessDashboardPage /></Layout>
-                  </ProtectedRoute>
+                  </RoleRoute>
+                } 
+              />
+              {/* Admin dashboard */}
+              <Route 
+                path="/admin-dashboard" 
+                element={
+                  <RoleRoute allow={['admin']}>
+                    <Layout><AdminDashboardPage /></Layout>
+                  </RoleRoute>
                 } 
               />
               <Route 

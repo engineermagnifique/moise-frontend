@@ -7,8 +7,8 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (credentials: LoginCredentials) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
+  login: (credentials: LoginCredentials) => Promise<any>;
+  register: (data: RegisterData) => Promise<any>;
   logout: () => void;
   updateUser: (user: User) => void;
   refreshUser: () => Promise<void>;
@@ -258,11 +258,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const login = async (credentials: LoginCredentials): Promise<void> => {
+  const login = async (credentials: LoginCredentials): Promise<any> => {
     try {
       console.log('Starting login process...');
       setIsLoading(true);
-      const response: AuthResponse = await authAPI.login(credentials);
+      const response: AuthResponse & any = await authAPI.login(credentials);
       
       if (response.access_token || response.access) {
         const accessToken = response.access_token || response.access;
@@ -289,6 +289,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } else {
         throw new Error('Invalid login response: No access token received');
       }
+      return response;
     } catch (error: any) {
       const errorMessage = handleAuthError(error, 'Login');
       toast.error('Login Failed', {
@@ -300,11 +301,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const register = async (data: RegisterData): Promise<void> => {
+  const register = async (data: RegisterData): Promise<any> => {
     try {
       console.log('Starting registration process...');
       setIsLoading(true);
-      const response: AuthResponse = await authAPI.register(data);
+      const response: AuthResponse & any = await authAPI.register(data);
       
       if (response.access_token || response.access) {
         const accessToken = response.access_token || response.access;
@@ -347,6 +348,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           description: 'Your account has been created. Please check your email for verification.'
         });
       }
+      return response;
     } catch (error: any) {
       const errorMessage = handleAuthError(error, 'Registration');
       toast.error('Registration Failed', {

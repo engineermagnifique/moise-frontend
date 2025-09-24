@@ -192,8 +192,14 @@ const RegisterPage: React.FC = () => {
       
       console.log('Sending registration data:', registrationData);
       
-      await register(registrationData);
-      navigate('/dashboard', { replace: true });
+      const resp: any = await register(registrationData);
+      // Store pending credentials to autofill login after email verification
+      localStorage.setItem('pending_login', JSON.stringify({
+        email: registrationData.email,
+        password: registrationData.password
+      }));
+      // Send user to login with prefill notice
+      navigate('/login', { replace: true });
     } catch (error: any) {
       console.error('Registration failed:', error);
       

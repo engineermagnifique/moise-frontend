@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, MapPin, Mail, Lock, AlertCircle } from 'lucide-react';
 import { Button } from '../components/ui/button';
@@ -24,6 +24,17 @@ const LoginPage: React.FC = () => {
   
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Autofill from pending registration
+  useEffect(() => {
+    try {
+      const pending = localStorage.getItem('pending_login');
+      if (pending) {
+        const creds = JSON.parse(pending);
+        setFormData({ email: creds.email || '', password: creds.password || '' });
+      }
+    } catch {}
+  }, []);
 
   const handleInputChange = (field: keyof LoginCredentials, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -59,10 +70,22 @@ const LoginPage: React.FC = () => {
 
     try {
       setIsLoading(true);
-      await login(formData);
-      
-      // Navigate based on user type or default
-      navigate('/');
+      const resp: any = await login(formData);
+      // Clear pending creds after a successful login
+      localStorage.removeItem('pending_login');
+      // Navigate based on backend-provided redirect_url or user type
+      if (resp && resp.redirect_url) {
+        navigate(resp.redirect_url, { replace: true });
+      } else {
+        const userData = JSON.parse(localStorage.getItem('user_data') || '{}');
+        if (userData?.user_type === 'business_owner') {
+          navigate('/business-dashboard', { replace: true });
+        } else if (userData?.user_type === 'admin') {
+          navigate('/admin-dashboard', { replace: true });
+        } else {
+          navigate('/dashboard', { replace: true });
+        }
+      }
     } catch (error) {
       console.error('Login failed:', error);
       // Error is handled by the context and toast
